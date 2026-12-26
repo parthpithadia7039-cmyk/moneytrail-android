@@ -1,0 +1,8 @@
+{
+  "appId": "com.moneytrail.app",
+  "appName": "Moneytrail",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}
