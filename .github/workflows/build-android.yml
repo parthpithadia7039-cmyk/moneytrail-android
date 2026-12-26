@@ -45,18 +45,34 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Configure Google Maven Central mirror
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("android/settings.gradle")
+          content = settings.read_text()
+          mirror = 'maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }'
+          if mirror not in content:
+              if "mavenCentral()" not in content:
+                  raise SystemExit("Could not find mavenCentral() in android/settings.gradle")
+              content = content.replace("mavenCentral()", mirror + "\n        mavenCentral()")
+              settings.write_text(content)
+          print("Configured Google-hosted Maven Central mirror.")
+          PY
+
       - name: Apply Moneytrail app launcher logo
         run: |
           RES="android/app/src/main/res"
           mkdir -p "$RES/mipmap-anydpi" "$RES/mipmap-anydpi-v26" "$RES/drawable" "$RES/values"
 
-          cat > "$RES/values/ic_launcher_colors.xml" <<'EOF'
+          cat > "$RES/values/ic_launcher_colors.xml" <<'EOF_COLORS'
           <resources>
               <color name="ic_launcher_background">#1d4a96</color>
           </resources>
-          EOF
+          EOF_COLORS
 
-          cat > "$RES/drawable/ic_launcher_foreground.xml" <<'EOF'
+          cat > "$RES/drawable/ic_launcher_foreground.xml" <<'EOF_FOREGROUND'
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp"
               android:height="108dp"
@@ -73,18 +89,18 @@ jobs:
                   android:pathData="M49,10.5 A5.5,5.5 0,1 0,49,21.5 A5.5,5.5 0,1 0,49,10.5"
                   android:fillColor="#9cc4ff"/>
           </vector>
-          EOF
+          EOF_FOREGROUND
 
-          cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF'
+          cat > "$RES/mipmap-anydpi-v26/ic_launcher.xml" <<'EOF_ADAPTIVE'
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@color/ic_launcher_background"/>
               <foreground android:drawable="@drawable/ic_launcher_foreground"/>
           </adaptive-icon>
-          EOF
+          EOF_ADAPTIVE
 
           cp "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
 
-          cat > "$RES/mipmap-anydpi/ic_launcher.xml" <<'EOF'
+          cat > "$RES/mipmap-anydpi/ic_launcher.xml" <<'EOF_LEGACY'
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="64dp"
               android:height="64dp"
@@ -104,7 +120,7 @@ jobs:
                   android:pathData="M49,10.5 A5.5,5.5 0,1 0,49,21.5 A5.5,5.5 0,1 0,49,10.5"
                   android:fillColor="#9cc4ff"/>
           </vector>
-          EOF
+          EOF_LEGACY
 
           cp "$RES/mipmap-anydpi/ic_launcher.xml" "$RES/mipmap-anydpi/ic_launcher_round.xml"
 
@@ -123,4 +139,3 @@ jobs:
             android/app/build/outputs/bundle/debug/*.aab
           if-no-files-found: error
           retention-days: 14
-
